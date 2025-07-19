@@ -1,6 +1,7 @@
 import { CircleShape, LineShape, RectangleShape } from "./Shape";
 
-export type ItemType = ['rectangle', 'image', 'text', 'line', 'circle'][number];
+export const itemTypes = ['rectangle', 'image', 'text', 'line', 'circle'] as const;
+export type ItemType = typeof itemTypes[number];
 
 type ItemMap = {
   rectangle: RectangleItem & CommonItem;
@@ -22,6 +23,7 @@ export type Item <T extends ItemType = ItemType> = ItemMap[T];
 export type CommonItem = {
   id: string;
   coordinates: Coordinates;
+  rotation: number;
   persist?: boolean;
   colour?: string;
   collision?: Collision
@@ -41,7 +43,7 @@ export type RectangleItem = {
   type: 'rectangle';
   payload: RectangleShape;
 }
-
+1
 export type CircleItem = {
   type: 'circle';
   payload: CircleShape;
@@ -62,4 +64,5 @@ type CollisionShapes = RectangleShape | CircleShape
 export type Collision<T extends CollisionShapes = CollisionShapes> = {
   shape: T;
   offset: Coordinates;
+  rotation: number;
 }

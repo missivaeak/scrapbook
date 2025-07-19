@@ -20,24 +20,31 @@ class OnInstructionError extends Error {
 function makeStore(db) {
     const itemAddHandler = function (instruction, returnInstructionsCallback) {
         return __awaiter(this, void 0, void 0, function* () {
-            var _a;
             if (!instruction.item.persist) {
                 return;
             }
+            const item = instruction.item;
+            const collision = item.collision;
             yield db.insert(schema_1.itemTable).values({
-                id: instruction.item.id,
-                type: instruction.item.type,
-                payload: instruction.item.payload,
-                coordinate_x: instruction.item.coordinates.x,
-                coordinate_y: instruction.item.coordinates.y,
-                colour: (_a = instruction.item.colour) !== null && _a !== void 0 ? _a : "",
-                collision: instruction.item.collision
+                id: item.id,
+                type: item.type,
+                payload: item.payload,
+                coordinate_x: item.coordinates.x,
+                coordinate_y: item.coordinates.y,
+                rotation: item.rotation,
+                colour: item.colour,
             });
+            if (collision) {
+                yield db.insert(schema_1.collisionTable).values(Object.assign(Object.assign({ item_id: item.id, shape: collision.shape }, (Boolean(collision.offset) && {
+                    offset_x: collision.offset.x,
+                    offset_y: collision.offset.y
+                })), (Boolean(collision.rotation) && { rotation: collision.rotation })));
+            }
         });
     };
     const itemModifyHandler = function (instruction, returnInstructionsCallback) {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!instruction.item.persist) {
+            if (instruction.item.persist === false) {
                 yield db.delete(schema_1.itemTable).where((0, drizzle_orm_1.eq)(schema_1.itemTable.id, instruction.id));
                 return;
             }
@@ -106,16 +113,22 @@ function makeStore(db) {
     };
     const queryItems = function (returnInstructionsCallback) {
         return __awaiter(this, void 0, void 0, function* () {
-            const result = yield db.select().from(schema_1.itemTable);
+            var _a, _b, _c, _d, _e, _f, _g;
+            const result = yield db.query.itemTable.findMany({ with: { collision: true } });
             const instructions = [];
             for (const row of result) {
                 instructions.push({
                     type: 'item.add',
-                    /** @ts-expect-error */
+                    // @ts-expect-error
                     item: Object.assign(Object.assign({ id: row.id, coordinates: {
                             x: row.coordinate_x,
                             y: row.coordinate_y
-                        }, type: row.type, payload: row.payload }, (Boolean(row.colour) && { colour: row.colour })), (Boolean(row.collision) && { collision: row.collision }))
+                        }, type: row.type, payload: row.payload, rotation: row.rotation }, (Boolean(row.colour) && { colour: row.colour })), (Boolean(row.collision) && { collision: Object.assign(Object.assign({ shape: (_a = row.collision) === null || _a === void 0 ? void 0 : _a.shape }, (Boolean(((_b = row.collision) === null || _b === void 0 ? void 0 : _b.offset_x) && ((_c = row.collision) === null || _c === void 0 ? void 0 : _c.offset_y)) && {
+                            offset: {
+                                x: (_d = row.collision) === null || _d === void 0 ? void 0 : _d.offset_x,
+                                y: (_e = row.collision) === null || _e === void 0 ? void 0 : _e.offset_y
+                            }
+                        })), (Boolean((_f = row.collision) === null || _f === void 0 ? void 0 : _f.rotation) && { rotation: (_g = row.collision) === null || _g === void 0 ? void 0 : _g.rotation })) }))
                 });
             }
             returnInstructionsCallback(instructions);

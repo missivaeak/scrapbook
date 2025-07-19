@@ -1,32 +1,49 @@
 import { v4 } from 'uuid';
 import { Instruction, InstructionType } from "../types/Instruction";
 import { LibSQLDatabase } from 'drizzle-orm/libsql';
-import { chatMessageTable, itemTable, noteTable } from '../database/schema';
+import { chatMessageTable, collisionTable, itemTable, noteTable } from '../database/schema';
 import { eq } from 'drizzle-orm';
 import { LibsqlError } from '@libsql/client';
+import * as schema from '../database/schema'
 
 class OnInstructionError extends Error {};
 type InstructionStoreHandler<T extends InstructionType = InstructionType> = (instruction: Instruction<T>, returnInstructionsCallback: (instructions: Instruction[]) => void) => Promise<void>;
 
-export default function makeStore(db: LibSQLDatabase) {
+export default function makeStore(db: LibSQLDatabase<typeof schema>) {
   const itemAddHandler: InstructionStoreHandler<'item.add'> = async function(instruction, returnInstructionsCallback) {
     if (!instruction.item.persist) {
       return;
     }
 
+    const item = instruction.item;
+    const collision = item.collision;
+
     await db.insert(itemTable).values({
-      id: instruction.item.id,
-      type: instruction.item.type,
-      payload: instruction.item.payload,
-      coordinate_x: instruction.item.coordinates.x,
-      coordinate_y: instruction.item.coordinates.y,
-      colour: instruction.item.colour ?? "",
-      collision: instruction.item.collision
+      id: item.id,
+      type: item.type,
+      payload: item.payload,
+      coordinate_x: item.coordinates.x,
+      coordinate_y: item.coordinates.y,
+      rotation: item.rotation,
+      colour: item.colour,
     })
+
+    
+    if (collision) {
+      await db.insert(collisionTable).values({
+        item_id: item.id,
+        shape: collision.shape,
+        ...(Boolean(collision.offset) && {
+            offset_x: collision.offset.x,
+            offset_y: collision.offset.y
+        }),
+        ...(Boolean(collision.rotation) && { rotation: collision.rotation })
+      });
+    }
   }
 
   const itemModifyHandler: InstructionStoreHandler<'item.modify'> = async function(instruction, returnInstructionsCallback) {
-    if (!instruction.item.persist) {
+    if (instruction.item.persist === false) {
       await db.delete(itemTable).where(eq(itemTable.id, instruction.id));  
       return
     }
@@ -98,13 +115,13 @@ export default function makeStore(db: LibSQLDatabase) {
   }
 
   const queryItems = async function(returnInstructionsCallback: (instructions: Instruction[]) => void) {
-    const result = await db.select().from(itemTable)
-    const instructions: Instruction[] = [];    
+    const result = await db.query.itemTable.findMany({with: {collision: true}})
+    const instructions: Instruction[] = [];
 
     for (const row of result) {
       instructions.push({
         type: 'item.add',
-        /** @ts-expect-error */
+        // @ts-expect-error
         item: {
           id: row.id,
           coordinates: {
@@ -113,8 +130,18 @@ export default function makeStore(db: LibSQLDatabase) {
           },
           type: row.type,
           payload: row.payload,
+          rotation: row.rotation,
           ...(Boolean(row.colour) && {colour: row.colour}),
-          ...(Boolean(row.collision) && {collision: row.collision}),
+          ...(Boolean(row.collision) && {collision: {
+            shape: row.collision?.shape,
+            ...(Boolean(row.collision?.offset_x && row.collision?.offset_y) && {
+              offset: {
+                x: row.collision?.offset_x,
+                y: row.collision?.offset_y
+              }
+            }),
+            ...(Boolean(row.collision?.rotation) && { rotation: row.collision?.rotation })
+          }}),
         }
       })
     }
