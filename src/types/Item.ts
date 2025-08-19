@@ -18,7 +18,7 @@ type ItemTransformMap = {
 export type ItemTransform = ItemTransformMap[ItemType];
 
 
-export type Item <T extends ItemType = ItemType> = ItemMap[T];
+export type Item<T extends ItemType = ItemType> = ItemMap[T];
 
 export type CommonItem = {
   id: string;
@@ -26,6 +26,7 @@ export type CommonItem = {
   rotation: number;
   persist?: boolean;
   colour?: string;
+  secondaryColour?: string;
   collision?: Collision
 }
 

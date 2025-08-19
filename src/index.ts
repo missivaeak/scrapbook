@@ -7,7 +7,11 @@ import makeStore from './workflows/makeStore';
 const db = drizzle(DB_FILE_NAME, { schema });
 const onInstruction = makeStore(db);
 
-makeServer({
+const server = makeServer({
   port: WS_PORT,
   onInstruction
+})
+
+process.on('exit', (code) => {
+  server.kill();
 })

@@ -7,10 +7,10 @@ type ServerProps = {
   onInstruction: (instruction: Instruction, onAsyncResponse: (instructions: Instruction[]) => void) => void;
 }
 
-export default function makeServer({port, onInstruction}: ServerProps) {
+export default function makeServer({ port, onInstruction }: ServerProps) {
   const wss = new WebSocketServer({ port });
 
-  const broadcast = function(ws: WebSocket, message: RawData) {
+  const broadcast = function (ws: WebSocket, message: RawData) {
     wss.clients.forEach((client) => {
       if (client !== ws && client.readyState === WebSocket.OPEN) {
         client.send(message, { binary: false });
@@ -18,15 +18,15 @@ export default function makeServer({port, onInstruction}: ServerProps) {
     });
   }
 
-  const makeOnMessage = function(ws: WebSocket) {
+  const makeOnMessage = function (ws: WebSocket) {
     return function onMessage(message: RawData) {
       try {
         const instruction: Instruction = JSON.parse(message.toString())
-    
+
         if (!NO_BROADCAST_TYPES.includes(instruction.type)) {
           broadcast(ws, message);
         }
-    
+
         onInstruction(instruction, (returnInstructions) => {
           for (const returnInstruction of returnInstructions) {
             ws.send(JSON.stringify(returnInstruction), { binary: false });
@@ -43,12 +43,22 @@ export default function makeServer({port, onInstruction}: ServerProps) {
   }
 
   console.info(`Starting Websocket server, listening on port ${WS_PORT}`);
-  
+
   wss.on('connection', (ws, req) => {
     console.info(`Connection from ${req.socket.remoteAddress}`);
 
     ws.on('error', console.error);
-    ws.on('close', () => console.info(`Connection closed from ${req.socket.remoteAddress}`));  
+    ws.on('close', () => console.info(`Connection closed from ${req.socket.remoteAddress}`));
     ws.on('message', makeOnMessage(ws));
   });
+
+  const kill = function () {
+    wss.clients.forEach((socket) => {
+      socket.close()
+    })
+
+    wss.close();
+  }
+
+  return { kill }
 }

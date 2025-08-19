@@ -6,11 +6,11 @@ import { eq } from 'drizzle-orm';
 import { LibsqlError } from '@libsql/client';
 import * as schema from '../database/schema'
 
-class OnInstructionError extends Error {};
+class OnInstructionError extends Error { };
 type InstructionStoreHandler<T extends InstructionType = InstructionType> = (instruction: Instruction<T>, returnInstructionsCallback: (instructions: Instruction[]) => void) => Promise<void>;
 
 export default function makeStore(db: LibSQLDatabase<typeof schema>) {
-  const itemAddHandler: InstructionStoreHandler<'item.add'> = async function(instruction, returnInstructionsCallback) {
+  const itemAddHandler: InstructionStoreHandler<'item.add'> = async function (instruction, returnInstructionsCallback) {
     if (!instruction.item.persist) {
       return;
     }
@@ -26,54 +26,56 @@ export default function makeStore(db: LibSQLDatabase<typeof schema>) {
       coordinate_y: item.coordinates.y,
       rotation: item.rotation,
       colour: item.colour,
+      secondary_colour: item.secondaryColour
     })
 
-    
+
     if (collision) {
       await db.insert(collisionTable).values({
         item_id: item.id,
         shape: collision.shape,
         ...(Boolean(collision.offset) && {
-            offset_x: collision.offset.x,
-            offset_y: collision.offset.y
+          offset_x: collision.offset.x,
+          offset_y: collision.offset.y
         }),
         ...(Boolean(collision.rotation) && { rotation: collision.rotation })
       });
     }
   }
 
-  const itemModifyHandler: InstructionStoreHandler<'item.modify'> = async function(instruction, returnInstructionsCallback) {
+  const itemModifyHandler: InstructionStoreHandler<'item.modify'> = async function (instruction, returnInstructionsCallback) {
     if (instruction.item.persist === false) {
-      await db.delete(itemTable).where(eq(itemTable.id, instruction.id));  
+      await db.delete(itemTable).where(eq(itemTable.id, instruction.id));
       return
     }
 
     const item = instruction.item;
 
     await db.update(itemTable).set({
-      ...(Boolean(item.collision) && {collision: item.collision}),
-      ...(Boolean(item.colour) && {colour: item.colour}),
-      ...(Boolean(item.type) && {type: item.type}),
-      ...(Boolean(item.payload) && {payload: item.payload}),
+      ...(Boolean(item.collision) && { collision: item.collision }),
+      ...(Boolean(item.colour) && { colour: item.colour }),
+      ...(Boolean(item.secondaryColour) && { secondary_colour: item.secondaryColour }),
+      ...(Boolean(item.type) && { type: item.type }),
+      ...(Boolean(item.payload) && { payload: item.payload }),
       ...(Boolean(item.coordinates) && {
-          coordinate_x: item.coordinates!.x,
-          coordinate_y: item.coordinates!.y
-        }),
+        coordinate_x: item.coordinates!.x,
+        coordinate_y: item.coordinates!.y
+      }),
     }).where(eq(itemTable.id, instruction.id))
   }
-  
-  const itemMoveHandler: InstructionStoreHandler<'item.move'> = async function(instruction, returnInstructionsCallback) {
+
+  const itemMoveHandler: InstructionStoreHandler<'item.move'> = async function (instruction, returnInstructionsCallback) {
     await db.update(itemTable).set({
       coordinate_x: instruction.coordinates.x,
       coordinate_y: instruction.coordinates.y
     }).where(eq(itemTable.id, instruction.id))
   }
-  
-  const itemRemoveHandler: InstructionStoreHandler<'item.remove'> = async function(instruction, returnInstructionsCallback) {
+
+  const itemRemoveHandler: InstructionStoreHandler<'item.remove'> = async function (instruction, returnInstructionsCallback) {
     await db.delete(itemTable).where(eq(itemTable.id, instruction.id));
   }
 
-  const chatMessageAddHandler: InstructionStoreHandler<'chat.add'> = async function(instruction, returnInstructionsCallback) {
+  const chatMessageAddHandler: InstructionStoreHandler<'chat.add'> = async function (instruction, returnInstructionsCallback) {
     await db.insert(chatMessageTable).values({
       id: instruction.chatMessage.id,
       from: instruction.chatMessage.from,
@@ -81,29 +83,29 @@ export default function makeStore(db: LibSQLDatabase<typeof schema>) {
       message: instruction.chatMessage.message,
     })
   }
-  
-  const noteAddHandler: InstructionStoreHandler<'note.add'> = async function(instruction, returnInstructionsCallback) {
+
+  const noteAddHandler: InstructionStoreHandler<'note.add'> = async function (instruction, returnInstructionsCallback) {
     await db.insert(noteTable).values({
       id: instruction.note.id,
       label: instruction.note.label,
       content: instruction.note.content
     })
   }
-  
-  const noteModifyHandler: InstructionStoreHandler<'note.modify'> = async function(instruction, returnInstructionsCallback) {
+
+  const noteModifyHandler: InstructionStoreHandler<'note.modify'> = async function (instruction, returnInstructionsCallback) {
     await db.update(noteTable).set({
       ...(Boolean(instruction.note.label) && { label: instruction.note.label }),
       ...(Boolean(instruction.note.content) && { content: instruction.note.content }),
     }).where(eq(noteTable.id, instruction.id))
   }
-  
-  const noteRemoveHandler: InstructionStoreHandler<'note.remove'> = async function(instruction, returnInstructionsCallback) {
+
+  const noteRemoveHandler: InstructionStoreHandler<'note.remove'> = async function (instruction, returnInstructionsCallback) {
     await db.delete(noteTable).where(eq(noteTable.id, instruction.id));
   }
 
-  const queryHandler: InstructionStoreHandler<'query'> = async function(instruction, returnInstructionsCallback) {
+  const queryHandler: InstructionStoreHandler<'query'> = async function (instruction, returnInstructionsCallback) {
     switch (instruction.query) {
-      case "item": 
+      case "item":
         return await queryItems(returnInstructionsCallback);
       case "chat":
         return await queryChatMessages(returnInstructionsCallback);
@@ -114,8 +116,8 @@ export default function makeStore(db: LibSQLDatabase<typeof schema>) {
     }
   }
 
-  const queryItems = async function(returnInstructionsCallback: (instructions: Instruction[]) => void) {
-    const result = await db.query.itemTable.findMany({with: {collision: true}})
+  const queryItems = async function (returnInstructionsCallback: (instructions: Instruction[]) => void) {
+    const result = await db.query.itemTable.findMany({ with: { collision: true } })
     const instructions: Instruction[] = [];
 
     for (const row of result) {
@@ -131,17 +133,20 @@ export default function makeStore(db: LibSQLDatabase<typeof schema>) {
           type: row.type,
           payload: row.payload,
           rotation: row.rotation,
-          ...(Boolean(row.colour) && {colour: row.colour}),
-          ...(Boolean(row.collision) && {collision: {
-            shape: row.collision?.shape,
-            ...(Boolean(row.collision?.offset_x && row.collision?.offset_y) && {
-              offset: {
-                x: row.collision?.offset_x,
-                y: row.collision?.offset_y
-              }
-            }),
-            ...(Boolean(row.collision?.rotation) && { rotation: row.collision?.rotation })
-          }}),
+          ...(Boolean(row.colour) && { colour: row.colour }),
+          ...(Boolean(row.secondary_colour) && { secondaryColour: row.secondary_colour }),
+          ...(Boolean(row.collision) && {
+            collision: {
+              shape: row.collision?.shape,
+              ...(Boolean(row.collision?.offset_x && row.collision?.offset_y) && {
+                offset: {
+                  x: row.collision?.offset_x,
+                  y: row.collision?.offset_y
+                }
+              }),
+              ...(Boolean(row.collision?.rotation) && { rotation: row.collision?.rotation })
+            }
+          }),
         }
       })
     }
@@ -149,7 +154,7 @@ export default function makeStore(db: LibSQLDatabase<typeof schema>) {
     returnInstructionsCallback(instructions);
   }
 
-  const queryChatMessages = async function(returnInstructionsCallback: (instructions: Instruction[]) => void) {
+  const queryChatMessages = async function (returnInstructionsCallback: (instructions: Instruction[]) => void) {
     const result = await db.select().from(chatMessageTable);
     const instructions: Instruction[] = [];
 
@@ -168,7 +173,7 @@ export default function makeStore(db: LibSQLDatabase<typeof schema>) {
     returnInstructionsCallback(instructions);
   }
 
-  const queryNotes = async function(returnInstructionsCallback: (instructions: Instruction[]) => void) {
+  const queryNotes = async function (returnInstructionsCallback: (instructions: Instruction[]) => void) {
     const result = await db.select().from(noteTable);
     const instructions: Instruction[] = [];
 
@@ -185,7 +190,7 @@ export default function makeStore(db: LibSQLDatabase<typeof schema>) {
 
     returnInstructionsCallback(instructions);
   }
-  
+
   return async function onInstruction(instruction: Instruction, returnInstructionsCallback: (instructions: Instruction[]) => void) {
     try {
       switch (instruction.type) {

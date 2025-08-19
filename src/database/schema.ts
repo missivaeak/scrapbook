@@ -8,6 +8,7 @@ export const itemTable = sqliteTable("item", {
   coordinate_y: real().notNull(),
   rotation: real().notNull(),
   colour: text(),
+  secondary_colour: text(),
   type: text().notNull().$type<Item['type']>(),
   payload: blob({ mode: 'json' }).notNull().$type<Item['payload']>()
 });
@@ -26,7 +27,7 @@ export const collisionTable = sqliteTable('collision', {
 });
 
 export const collisionRelations = relations(collisionTable, ({ one }) => ({
-  item: one(itemTable, { fields: [collisionTable.item_id], references: [itemTable.id]})
+  item: one(itemTable, { fields: [collisionTable.item_id], references: [itemTable.id] })
 }))
 
 export const noteTable = sqliteTable("note", {
