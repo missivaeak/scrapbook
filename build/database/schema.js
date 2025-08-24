@@ -9,6 +9,7 @@ exports.itemTable = (0, sqlite_core_1.sqliteTable)("item", {
     coordinate_y: (0, sqlite_core_1.real)().notNull(),
     rotation: (0, sqlite_core_1.real)().notNull(),
     colour: (0, sqlite_core_1.text)(),
+    secondary_colour: (0, sqlite_core_1.text)(),
     type: (0, sqlite_core_1.text)().notNull().$type(),
     payload: (0, sqlite_core_1.blob)({ mode: 'json' }).notNull().$type()
 });

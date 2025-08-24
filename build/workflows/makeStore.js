@@ -33,6 +33,7 @@ function makeStore(db) {
                 coordinate_y: item.coordinates.y,
                 rotation: item.rotation,
                 colour: item.colour,
+                secondary_colour: item.secondaryColour
             });
             if (collision) {
                 yield db.insert(schema_1.collisionTable).values(Object.assign(Object.assign({ item_id: item.id, shape: collision.shape }, (Boolean(collision.offset) && {
@@ -49,7 +50,7 @@ function makeStore(db) {
                 return;
             }
             const item = instruction.item;
-            yield db.update(schema_1.itemTable).set(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({}, (Boolean(item.collision) && { collision: item.collision })), (Boolean(item.colour) && { colour: item.colour })), (Boolean(item.type) && { type: item.type })), (Boolean(item.payload) && { payload: item.payload })), (Boolean(item.coordinates) && {
+            yield db.update(schema_1.itemTable).set(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({}, (Boolean(item.collision) && { collision: item.collision })), (Boolean(item.colour) && { colour: item.colour })), (Boolean(item.secondaryColour) && { secondary_colour: item.secondaryColour })), (Boolean(item.type) && { type: item.type })), (Boolean(item.payload) && { payload: item.payload })), (Boolean(item.coordinates) && {
                 coordinate_x: item.coordinates.x,
                 coordinate_y: item.coordinates.y
             }))).where((0, drizzle_orm_1.eq)(schema_1.itemTable.id, instruction.id));
@@ -120,15 +121,17 @@ function makeStore(db) {
                 instructions.push({
                     type: 'item.add',
                     // @ts-expect-error
-                    item: Object.assign(Object.assign({ id: row.id, coordinates: {
+                    item: Object.assign(Object.assign(Object.assign({ id: row.id, coordinates: {
                             x: row.coordinate_x,
                             y: row.coordinate_y
-                        }, type: row.type, payload: row.payload, rotation: row.rotation }, (Boolean(row.colour) && { colour: row.colour })), (Boolean(row.collision) && { collision: Object.assign(Object.assign({ shape: (_a = row.collision) === null || _a === void 0 ? void 0 : _a.shape }, (Boolean(((_b = row.collision) === null || _b === void 0 ? void 0 : _b.offset_x) && ((_c = row.collision) === null || _c === void 0 ? void 0 : _c.offset_y)) && {
+                        }, type: row.type, payload: row.payload, rotation: row.rotation }, (Boolean(row.colour) && { colour: row.colour })), (Boolean(row.secondary_colour) && { secondaryColour: row.secondary_colour })), (Boolean(row.collision) && {
+                        collision: Object.assign(Object.assign({ shape: (_a = row.collision) === null || _a === void 0 ? void 0 : _a.shape }, (Boolean(((_b = row.collision) === null || _b === void 0 ? void 0 : _b.offset_x) && ((_c = row.collision) === null || _c === void 0 ? void 0 : _c.offset_y)) && {
                             offset: {
                                 x: (_d = row.collision) === null || _d === void 0 ? void 0 : _d.offset_x,
                                 y: (_e = row.collision) === null || _e === void 0 ? void 0 : _e.offset_y
                             }
-                        })), (Boolean((_f = row.collision) === null || _f === void 0 ? void 0 : _f.rotation) && { rotation: (_g = row.collision) === null || _g === void 0 ? void 0 : _g.rotation })) }))
+                        })), (Boolean((_f = row.collision) === null || _f === void 0 ? void 0 : _f.rotation) && { rotation: (_g = row.collision) === null || _g === void 0 ? void 0 : _g.rotation }))
+                    }))
                 });
             }
             returnInstructionsCallback(instructions);

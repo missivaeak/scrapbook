@@ -8,16 +8,21 @@
   "main": "src/index.ts",
   "scripts": {
     "dev": "concurrently \"tsc --watch\" \"node --watch ./build/index.js\"",
+    "build": "tsc --watch",
+    "start": "node --watch ./build/index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
     "@libsql/client": "^0.15.9",
+    "dotenv": "^17.2.1",
     "drizzle-kit": "^0.31.1",
     "drizzle-orm": "^0.44.2",
+    "jsonwebtoken": "^9.0.2",
     "uuid": "^11.1.0",
     "ws": "^8.18.2"
   },
   "devDependencies": {
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/ws": "^8.18.1",
     "concurrently": "^9.1.2",
     "typescript": "^5.8.3"

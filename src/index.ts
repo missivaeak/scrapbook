@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { drizzle } from 'drizzle-orm/libsql';
 import { DB_FILE_NAME, WS_PORT } from './constants';
 import * as schema from './database/schema';

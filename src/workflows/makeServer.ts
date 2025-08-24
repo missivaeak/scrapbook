@@ -1,6 +1,8 @@
 import { RawData, WebSocket, WebSocketServer } from "ws";
+import jwt from 'jsonwebtoken';
 import { NO_BROADCAST_TYPES, WS_PORT } from "../constants";
 import { Instruction } from "../types/Instruction";
+import { JWT_SECRET } from "../envVars";
 
 type ServerProps = {
   port: number;
@@ -47,6 +49,13 @@ export default function makeServer({ port, onInstruction }: ServerProps) {
   wss.on('connection', (ws, req) => {
     console.info(`Connection from ${req.socket.remoteAddress}`);
 
+    if (!validate(ws.protocol)) {
+      console.info('Connection unauthorized, closing')
+      return ws.close(3000, 'Invalid or missing token');
+    }
+
+    console.log('Connection authorized');
+
     ws.on('error', console.error);
     ws.on('close', () => console.info(`Connection closed from ${req.socket.remoteAddress}`));
     ws.on('message', makeOnMessage(ws));
@@ -62,3 +71,16 @@ export default function makeServer({ port, onInstruction }: ServerProps) {
 
   return { kill }
 }
+
+function validate(protocol: string | undefined) {
+  const token = protocol ?? '';
+
+  try {
+    jwt.verify(token, JWT_SECRET);
+
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+

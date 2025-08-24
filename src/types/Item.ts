@@ -44,7 +44,7 @@ export type RectangleItem = {
   type: 'rectangle';
   payload: RectangleShape;
 }
-1
+
 export type CircleItem = {
   type: 'circle';
   payload: CircleShape;
