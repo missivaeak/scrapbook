@@ -26,12 +26,19 @@ jobs:
 
       - name: Build production image
         run: |
+          BUILD_TAG="build-$GITHUB_RUN_NUMBER"
+          if (( GITHUB_RUN_ATTEMPT > 1 )); then
+            BUILD_TAG="$BUILD_TAG.$GITHUB_RUN_ATTEMPT"
+          fi
+          echo "BUILD_TAG=$BUILD_TAG" >> "$GITHUB_ENV"
           docker build --pull \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=$BUILD_TAG" \
+            --tag "$IMAGE:$BUILD_TAG" \
             --tag "$IMAGE:sha-$GITHUB_SHA" .
 
-      - name: Publish commit and latest tags
+      - name: Publish numbered, commit and latest tags
         env:
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
@@ -39,6 +46,7 @@ jobs:
           : "${DOCKERHUB_TOKEN:?Configure the DOCKERHUB_TOKEN Actions secret}"
           printf '%s' "$DOCKERHUB_TOKEN" | docker login --username missivaeak --password-stdin
           trap 'docker logout' EXIT
+          docker push "$IMAGE:$BUILD_TAG"
           docker push "$IMAGE:sha-$GITHUB_SHA"
           head=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
           if [[ "$head" == "$GITHUB_SHA" ]]; then
