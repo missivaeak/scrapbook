@@ -1,0 +1,21 @@
+button {
+  border-radius: unset;
+  border: unset;
+  background-color: #e9e9ed;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+
+  &:hover {
+    background-color: #d0d0d7;
+  }
+
+  &:active {
+    background-color: #b1b1b9;
+  }
+}
+
+.icon {
+  user-select: none;
+}

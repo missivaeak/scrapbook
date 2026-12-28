@@ -1,0 +1,16 @@
+@use "sass:list";
+
+$stops: ();
+$totalStops:12;
+$radius:1;
+
+@for $i from 0 through $totalStops {
+  $stops: list.append($stops,hsl($i * calc(360deg/$totalStops),100%,50%),comma);
+}
+
+.colour-wheel-icon {
+  background: #fff;
+  background: conic-gradient($stops);
+  background-blend-mode: screen;
+  border-radius: 50%;
+}

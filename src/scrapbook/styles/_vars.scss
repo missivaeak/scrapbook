@@ -1,0 +1,7 @@
+@use "sass:color";
+
+$light-colour: aliceblue;
+$dark-colour: #0078d7;
+$mid-colour: color.mix($light-colour, $dark-colour);
+$ok-colour: lightgreen;
+$ko-colour: salmon;

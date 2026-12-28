@@ -1,0 +1,13 @@
+export const BASE_ZOOM = 100;
+export const TAU = Math.PI * 2;
+export const DEFAULT_COLOUR = "#000000";
+export const WORLD_SIZE = 1000;
+export const PIXELS_PER_UNIT = 100;
+export const ZOOM_MIN = 10;
+export const ZOOM_MAX = 190;
+export const ZOOM_DEFAULT = 100;
+export const ZOOM_SENSITIVITY = 10;
+export const TOOL_DEFAULT = 'select';
+export const THROTTLE = 100;
+export const DEFAULT_BORDER_THICKNESS = 2;
+export const DEFAULT_BORDER_COLOUR = "#000000";
