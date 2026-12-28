@@ -44,7 +44,8 @@ export default function makeSocket(bus: Bus) {
   };
 
   const connect = () => {
-    const socket = new WebSocket(window.location.host, token);
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const socket = new WebSocket(`${protocol}//${window.location.host}`, token);
 
     socket.addEventListener("open", onOpen);
     socket.addEventListener("close", onClose);
