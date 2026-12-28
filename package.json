@@ -7,10 +7,13 @@
   "type": "commonjs",
   "main": "src/index.ts",
   "scripts": {
-    "dev": "concurrently \"tsc --watch\" \"node --watch ./build/index.js\"",
-    "build": "tsc",
+    "dev": "npm run bundle && concurrently \"tsc --noEmit --watch\" \"npm run bundle:server -- --watch\" \"npm run bundle:scrapbook -- --watch\" \"npm start\"",
+    "build": "tsc --noEmit && npm run bundle",
     "start": "node --watch ./build/index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "bundle": "npm run bundle:server && npm run bundle:scrapbook",
+    "bundle:server": "vite build",
+    "bundle:scrapbook": "vite build --config vite.scrapbook.config.mjs"
   },
   "dependencies": {
     "@libsql/client": "^0.15.9",
@@ -22,9 +25,18 @@
     "ws": "^8.18.2"
   },
   "devDependencies": {
+    "@total-typescript/ts-reset": "^0.6.1",
     "@types/jsonwebtoken": "^9.0.10",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/ws": "^8.18.1",
     "concurrently": "^9.1.2",
-    "typescript": "^5.8.3"
+    "events": "^3.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sass": "^1.109.0",
+    "typescript": "^5.8.3",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
   }
 }

@@ -1,0 +1,108 @@
+@use "vars";
+
+.connection-status {
+  background-color: aliceblue;
+  display: flex;
+  flex-flow: column nowrap;
+  justify-content: center;
+  align-items: center;
+
+  border-radius: 15px;
+  outline: solid 1px #fff;
+  overflow: hidden;
+  width: 40px;
+  aspect-ratio: 1 / 1;
+
+  position: absolute;
+  right: 10px;
+  top: 10px;
+}
+
+.connection-status-icon {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: end;
+  gap: 1px;
+  height: 20px;
+
+  * {
+    background-color: vars.$ok-colour;
+    width: 6px;
+    border-radius: 3px;
+    transition: height 0.5s;
+    height: 6px;
+  }
+
+  & :nth-child(1) {
+    animation: ambient-1 3s linear infinite;
+  }
+
+  & :nth-child(2) {
+    animation: ambient-2 2.2s linear infinite;
+  }
+
+  & :nth-child(3) {
+    animation: ambient-3 2.6s linear infinite;
+  }
+}
+
+.connection-status-icon.loading {
+  &.loading * {
+    background-color: vars.$ko-colour;
+  }
+
+  & :nth-child(1) {
+    animation: loading 1.2s linear infinite;
+  }
+
+  & :nth-child(2) {
+    animation: loading 1.2s 0.3s linear infinite;
+  }
+
+  & :nth-child(3) {
+    animation: loading 1.2s 0.6s linear infinite;
+  }
+}
+
+@keyframes ambient-1 {
+  0%,
+  100% {
+    height: 6px;
+  }
+  50% {
+    height: 10px;
+  }
+}
+
+@keyframes ambient-2 {
+  0%,
+  100% {
+    height: 11px;
+  }
+  50% {
+    height: 16px;
+  }
+}
+
+@keyframes ambient-3 {
+  0%,
+  100% {
+    height: 18px;
+  }
+  50% {
+    height: 20px;
+  }
+}
+
+@keyframes loading {
+  0%,
+  25%,
+  50%,
+  100% {
+    height: 10px;
+  }
+
+  75% {
+    height: 14px;
+  }
+}

@@ -1,0 +1,41 @@
+@use "vars";
+
+.context-menu {
+  position: absolute;
+  user-select: none;
+  overflow: hidden;
+
+  border-radius: 10px;
+  border-top-left-radius: 0;
+  background-color: vars.$light-colour;
+  box-shadow: 0 0 7px #0005;
+  padding: 5px 0 0 0;
+
+  span {
+    padding: 5px 15px;
+    display: block;
+    color: vars.$dark-colour;
+
+    &:first-child {
+      padding: 2px 15px 5px 15px;
+    }
+  }
+
+  button {
+    background-color: transparent;
+    padding: 5px 15px;
+
+    &:hover {
+      background-color: vars.$dark-colour;
+    }
+
+    &:last-child {
+      padding: 5px 15px 7px 15px;
+    }
+  }
+
+  hr {
+    width: 80%;
+    margin: 0 auto;
+  }
+}

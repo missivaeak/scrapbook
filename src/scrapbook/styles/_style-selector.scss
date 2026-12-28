@@ -1,0 +1,82 @@
+@use "vars";
+
+$widget-button-offset: 4px;
+$padding-bottom: 7px;
+
+.style-selector {
+  background-color: vars.$light-colour;
+  display: flex;
+  flex-flow: column nowrap;
+  justify-content: center;
+  align-items: center;
+
+  width: 40px;
+  border-radius: 20px;
+  outline: solid 1px #fff;
+  overflow: hidden;
+
+  font-size: 24px;
+
+  & > * {
+    width: 40px;
+    height: 40px;
+  }
+
+  & > *:last-child {
+    height: 40px + $padding-bottom;
+    padding-bottom: $padding-bottom;
+  }
+
+  button {
+    background-color: transparent;
+    font-size: 40px;
+
+    &:hover {
+      background-color: vars.$mid-colour;
+
+      &[disabled] {
+        background-color: transparent;
+        cursor: not-allowed;
+      }
+    }
+  }
+}
+
+.style-label {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 50px;
+  width: 100%;
+  color: vars.$dark-colour;
+}
+
+.colour-selector-widget {
+  position: relative;
+
+  input[type=color] {
+    font-size: 22px;
+    background-color: unset;
+    height: 1em;
+    width: 1em;
+    position: absolute;
+
+    border-radius: 4px;
+    border: solid 1px #999;
+
+    &:nth-of-type(1) {
+      top: $widget-button-offset;
+      left: $widget-button-offset;
+      z-index: 1;
+    }
+
+    &:nth-of-type(2) {
+      bottom: $widget-button-offset;
+      right: $widget-button-offset;
+    }
+  }
+
+  &:last-child input[type=color]:nth-of-type(2) {
+    bottom: $widget-button-offset + $padding-bottom;
+  }
+}
