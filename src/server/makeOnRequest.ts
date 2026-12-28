@@ -1,9 +1,8 @@
 import { readFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import jwt from "jsonwebtoken";
-import { JWT_SECRET } from "./envVars";
 
-export default function makeOnRequest(pagePath: string) {
+export default function makeOnRequest(pagePath: string, secret: string) {
   return async function onRequest(
     _request: IncomingMessage,
     response: ServerResponse,
@@ -15,7 +14,7 @@ export default function makeOnRequest(pagePath: string) {
     }
     const token = jwt.sign(
       { access: "granted", id: crypto.randomUUID() },
-      JWT_SECRET,
+      secret,
     );
     response.setHeader("Content-Type", "text/html");
     response.setHeader("Set-Cookie", [`access-token=${token}`]);

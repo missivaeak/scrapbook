@@ -1,7 +1,5 @@
-import { browser } from "react-dom";
 import { v4 } from "uuid";
 import { THROTTLE } from "../constants";
-import { SCRAPBOOK_WS_SERVER } from "../envVars";
 import type { Bus } from "../types/Bus";
 import type { Instruction, InstructionDirection } from "../types/Instruction";
 
@@ -46,7 +44,7 @@ export default function makeSocket(bus: Bus) {
   };
 
   const connect = () => {
-    const socket = new WebSocket(SCRAPBOOK_WS_SERVER, token);
+    const socket = new WebSocket(window.location.host, token);
 
     socket.addEventListener("open", onOpen);
     socket.addEventListener("close", onClose);

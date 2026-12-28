@@ -4,14 +4,16 @@ import jwt from "jsonwebtoken";
 import { type RawData, WebSocket, WebSocketServer } from "ws";
 import type { Instruction } from "../types/Instruction";
 import { NO_BROADCAST_TYPES } from "./constants";
-import { JWT_SECRET } from "./envVars";
 
 type InstructionCallback = (
   instruction: Instruction,
   onAsyncResponse: (instructions: Instruction[]) => void,
 ) => void;
 
-export default function makeSocket(onInstruction: InstructionCallback) {
+export default function makeSocket(
+  onInstruction: InstructionCallback,
+  secret: string,
+) {
   const wss = new WebSocketServer({ noServer: true });
 
   const broadcast = (ws: WebSocket, message: RawData) => {
@@ -48,7 +50,7 @@ export default function makeSocket(onInstruction: InstructionCallback) {
   wss.on("connection", (ws, req) => {
     console.info(`Connection from ${req.socket.remoteAddress}`);
 
-    if (!validate(ws.protocol)) {
+    if (!validate(ws.protocol, secret)) {
       console.info("Connection unauthorized, closing");
       return ws.close(3000, "Invalid or missing token");
     }
@@ -79,11 +81,11 @@ export default function makeSocket(onInstruction: InstructionCallback) {
   return { close, onUpgrade };
 }
 
-function validate(protocol: string | undefined) {
+function validate(protocol: string | undefined, secret: string) {
   const token = protocol ?? "";
 
   try {
-    jwt.verify(token, JWT_SECRET);
+    jwt.verify(token, secret);
 
     return true;
   } catch (e) {

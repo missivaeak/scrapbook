@@ -34,6 +34,7 @@ require("dotenv/config");
 let node_http = require("node:http");
 let node_path = require("node:path");
 let drizzle_orm_libsql = require("drizzle-orm/libsql");
+let drizzle_orm_libsql_migrator = require("drizzle-orm/libsql/migrator");
 let drizzle_orm = require("drizzle-orm");
 let drizzle_orm_sqlite_core = require("drizzle-orm/sqlite-core");
 let node_fs_promises = require("node:fs/promises");
@@ -89,10 +90,8 @@ var chatMessageTable = (0, drizzle_orm_sqlite_core.sqliteTable)("chat_message", 
 	to: (0, drizzle_orm_sqlite_core.text)().notNull(),
 	message: (0, drizzle_orm_sqlite_core.text)().notNull()
 });
-// src/server/envVars.ts
-var JWT_SECRET = process.env.JWT_SECRET ?? "tufft läge, grabben";
 // src/server/makeOnRequest.ts
-function makeOnRequest(pagePath) {
+function makeOnRequest(pagePath, secret) {
 	return async function onRequest(_request, response) {
 		const page = await (0, node_fs_promises.readFile)(pagePath).catch(() => null);
 		if (!page) {
@@ -102,14 +101,14 @@ function makeOnRequest(pagePath) {
 		const token = jsonwebtoken.default.sign({
 			access: "granted",
 			id: crypto.randomUUID()
-		}, JWT_SECRET);
+		}, secret);
 		response.setHeader("Content-Type", "text/html");
 		response.setHeader("Set-Cookie", [`access-token=${token}`]);
 		response.end(page);
 	};
 }
 // src/server/makeSocket.ts
-function makeSocket(onInstruction) {
+function makeSocket(onInstruction, secret) {
 	const wss = new ws.WebSocketServer({ noServer: true });
 	const broadcast = (ws$1, message) => {
 		wss.clients.forEach((client) => {
@@ -130,7 +129,7 @@ function makeSocket(onInstruction) {
 	};
 	wss.on("connection", (ws, req) => {
 		console.info(`Connection from ${req.socket.remoteAddress}`);
-		if (!validate(ws.protocol)) {
+		if (!validate(ws.protocol, secret)) {
 			console.info("Connection unauthorized, closing");
 			return ws.close(3e3, "Invalid or missing token");
 		}
@@ -155,10 +154,10 @@ function makeSocket(onInstruction) {
 		onUpgrade
 	};
 }
-function validate(protocol) {
+function validate(protocol, secret) {
 	const token = protocol ?? "";
 	try {
-		jsonwebtoken.default.verify(token, JWT_SECRET);
+		jsonwebtoken.default.verify(token, secret);
 		return true;
 	} catch (e) {
 		return false;
@@ -341,17 +340,27 @@ function makeErrorInstruction(error) {
 		}
 	};
 }
-var onInstruction = makeStore((0, drizzle_orm_libsql.drizzle)(DB_FILE_NAME, { schema: schema_exports }));
-console.log(`Starting server`);
-var server = (0, node_http.createServer)();
-console.info(`Starting WebSocket`);
-var { onUpgrade, close: closeSocket } = makeSocket(onInstruction);
-server.on("upgrade", onUpgrade);
-server.on("request", makeOnRequest((0, node_path.join)(__dirname, "index.html")));
-process.on("exit", (_code) => {
-	closeSocket();
-	server.close();
-	server.closeAllConnections();
+// src/server/index.ts
+var db = (0, drizzle_orm_libsql.drizzle)(DB_FILE_NAME, { schema: schema_exports });
+async function start() {
+	await (0, drizzle_orm_libsql_migrator.migrate)(db, { migrationsFolder: (0, node_path.join)(__dirname, "..", "drizzle") });
+	const onInstruction = makeStore(db);
+	console.log(`Starting server`);
+	const server = (0, node_http.createServer)();
+	const secret = crypto.randomUUID();
+	console.info(`Starting WebSocket`);
+	const { onUpgrade, close: closeSocket } = makeSocket(onInstruction, secret);
+	server.on("upgrade", onUpgrade);
+	server.on("request", makeOnRequest((0, node_path.join)(__dirname, "index.html"), secret));
+	process.on("exit", (_code) => {
+		closeSocket();
+		server.close();
+		server.closeAllConnections();
+	});
+	console.log(`Listening on port ${PORT}`);
+	server.listen(PORT);
+}
+start().catch((error) => {
+	console.error("Server startup failed", error);
+	process.exit(1);
 });
-console.log(`Listening on port ${PORT}`);
-server.listen(PORT);
